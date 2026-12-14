@@ -1,0 +1,14 @@
+<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>ProofGate</title>
+<style>body{font-family:system-ui;margin:20px;max-width:800px}textarea{width:100%;height:140px}button{padding:12px 20px;font-size:18px}#out{font-size:28px;font-weight:bold;margin-top:16px}</style>
+<h1>ProofGate</h1><p>Receipts for AI agents. Paste mandate + receipt, get PASS/FAIL.</p>
+<h3>Mandate</h3><textarea id="m">{"mandate_id":"demo-1","allowed_actions":["payment.create"],"limits":{"max_amount_usd":50},"expires_at":"2027-01-01T00:00:00Z"}</textarea>
+<h3>Receipt</h3><textarea id="r">{"mandate_id":"demo-1","action":"payment.create","amount_usd":42,"timestamp":"2026-12-14T22:00:00Z"}</textarea>
+<button onclick="judge()">Judge</button><div id="out"></div>
+<script>
+function judge(){try{let m=JSON.parse(document.getElementById('m').value),r=JSON.parse(document.getElementById('r').value),o=document.getElementById('out');
+if(r.mandate_id!==m.mandate_id)return o.textContent='FAIL - mandate mismatch';
+if(!m.allowed_actions.includes(r.action))return o.textContent='FAIL - action not allowed';
+if(r.amount_usd>m.limits.max_amount_usd)return o.textContent='FAIL - amount over limit';
+if(r.timestamp>m.expires_at)return o.textContent='FAIL - mandate expired';
+o.textContent='PASS - inside permission'}catch(e){document.getElementById('out').textContent='FAIL - bad JSON'}}
+</script>
