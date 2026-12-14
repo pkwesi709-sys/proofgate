@@ -25,3 +25,6 @@ python3 verifier.py examples/mandate.json examples/receipt-pass.json
 python3 verifier.py examples/mandate.json examples/receipt-fail.json
 # FAIL - amount over limit
 ```
+
+## Tamper rule
+Demo fields are editable on purpose. Real mandates are signed and receipts hash-chained; editing amount, action, expiry or limits breaks signature/hash and Judge returns FAIL.
