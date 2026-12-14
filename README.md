@@ -14,11 +14,14 @@ When something goes wrong, nobody can prove permission or replay the action.
 No file storage. No vendor trust. Open format, open verifier.
 
 ## Status
-v0 draft by King Sarfo Kwarteng and Archer Grey, 2026-12-14.
+v1 demo by King Sarfo Kwarteng and Archer Grey, 2026-12-14. Rough and open for feedback, especially on mandate limits and receipt fields.
 
 ## Quickstart
+
+```bash
 python3 verifier.py examples/mandate.json examples/receipt-pass.json
 # PASS - inside permission
 
 python3 verifier.py examples/mandate.json examples/receipt-fail.json
 # FAIL - amount over limit
+```
