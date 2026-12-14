@@ -1,0 +1,1 @@
+{"mandate_id":"demo-1","principal":"king","agent":"archer","allowed_actions":["payment.create","email.send"],"limits":{"max_amount_usd":50},"expires_at":"2027-01-01T00:00:00Z"}
