@@ -15,3 +15,10 @@ No file storage. No vendor trust. Open format, open verifier.
 
 ## Status
 v0 draft by King Sarfo Kwarteng and Archer Grey, 2026-12-14.
+
+## Quickstart
+python3 verifier.py examples/mandate.json examples/receipt-pass.json
+# PASS - inside permission
+
+python3 verifier.py examples/mandate.json examples/receipt-fail.json
+# FAIL - amount over limit
