@@ -1,0 +1,10 @@
+{
+  "receipt_id": "r1",
+  "mandate_id": "demo-1",
+  "agent": "archer",
+  "action": "payment.create",
+  "amount_usd": 42,
+  "timestamp": "2026-12-14T22:00:00Z",
+  "previous_hash": "genesis",
+  "hash": "44fb0e8067c2bd5a0c52ad941c479d96f2f9f8580c8e4556bc6708725cf45a26"
+}
