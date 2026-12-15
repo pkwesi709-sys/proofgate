@@ -1,14 +1,53 @@
-<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>ProofGate</title>
-<style>body{font-family:system-ui;margin:20px;max-width:800px}textarea{width:100%;height:140px}button{padding:12px 20px;font-size:18px}#out{font-size:28px;font-weight:bold;margin-top:16px}</style>
-<h1>ProofGate</h1><p>Receipts for AI agents. Paste mandate + receipt, get PASS/FAIL.</p>
-<h3>Mandate</h3><textarea id="m">{"mandate_id":"demo-1","allowed_actions":["payment.create"],"limits":{"max_amount_usd":50},"expires_at":"2027-01-01T00:00:00Z"}</textarea>
-<h3>Receipt</h3><textarea id="r">{"mandate_id":"demo-1","action":"payment.create","amount_usd":42,"timestamp":"2026-12-14T22:00:00Z"}</textarea>
-<button onclick="judge()">Judge</button><div id="out"></div>
+<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>ProofGate — signed demo</title>
+<style>body{font-family:system-ui;margin:20px;max-width:800px;line-height:1.45}textarea{width:100%;height:150px;font-family:monospace;font-size:13px}button{padding:12px 18px;font-size:17px;margin:6px 6px 6px 0}#out{font-size:26px;font-weight:bold;margin-top:16px}.note{background:#f4f4f4;padding:12px;border-radius:8px}</style>
+<h1>ProofGate</h1><p>Receipts for AI agents. This demo mandate is <b>signed</b> (ECDSA P-256) and the receipt is <b>hash-sealed</b>. Edit any number and the Judge fails it — you cannot raise your own limit.</p>
+<h3>Signed mandate</h3><textarea id="m">{
+  "mandate_id": "demo-1",
+  "principal": "king",
+  "agent": "archer",
+  "allowed_actions": [
+    "payment.create"
+  ],
+  "limits": {
+    "max_amount_usd": 50
+  },
+  "expires_at": "2027-01-01T00:00:00Z",
+  "signature": "sRMmFROwvnN5ii1FjqlmZNgr5ZbXqnV9rB5Yj9z5K4LO3hkHMboFuQODJEMqU_YYzW8oaTjrAynsDhbznw7mKA"
+}</textarea>
+<h3>Hash-sealed receipt</h3><textarea id="r">{
+  "receipt_id": "r1",
+  "mandate_id": "demo-1",
+  "agent": "archer",
+  "action": "payment.create",
+  "amount_usd": 42,
+  "timestamp": "2026-12-14T22:00:00Z",
+  "previous_hash": "genesis",
+  "hash": "44fb0e8067c2bd5a0c52ad941c479d96f2f9f8580c8e4556bc6708725cf45a26"
+}</textarea>
+<button onclick="judge()">Judge</button>
+<button onclick="cheat()">Try to cheat: raise limit to 5000, amount to 500</button>
+<button onclick="location.reload()">Reset</button>
+<div id="out"></div>
+<p class="note">Demo public key is embedded below; the demo private key was discarded after signing, so nobody — including us — can re-sign an edited mandate. In production the principal holds the private key (passkey/hardware where possible), the agent never does. Open source: security does not depend on hiding this code.</p>
 <script>
-function judge(){try{let m=JSON.parse(document.getElementById('m').value),r=JSON.parse(document.getElementById('r').value),o=document.getElementById('out');
+const PUB={"kty":"EC","x":"6z2fG_khkOXbdsdkmEUwsk4apy54rxQpie9HNDjNkyg","y":"8lLvvVnE-gT_cbTM0JqnQ-HvXhvUPg6LAzSTqjqcRlg","crv":"P-256"};
+function canonical(v){if(Array.isArray(v))return '['+v.map(canonical).join(',')+']';if(v&&typeof v==='object')return '{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}';return JSON.stringify(v)}
+function b64uToBytes(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),ch=>ch.charCodeAt(0))}
+function cheat(){let m=JSON.parse(document.getElementById('m').value),r=JSON.parse(document.getElementById('r').value);m.limits.max_amount_usd=5000;r.amount_usd=500;document.getElementById('m').value=JSON.stringify(m,null,2);document.getElementById('r').value=JSON.stringify(r,null,2);judge()}
+async function judge(){const o=document.getElementById('out');try{
+const m=JSON.parse(document.getElementById('m').value),r=JSON.parse(document.getElementById('r').value);
+const {signature,...mUnsigned}=m;
+const key=await crypto.subtle.importKey('jwk',PUB,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
+const ok=await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},key,b64uToBytes(signature||''),new TextEncoder().encode(canonical(mUnsigned)));
+if(!ok)return o.textContent='FAIL - bad mandate signature (edited or forged)';
+const {hash,...rUnsigned}=r;
+const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical(rUnsigned)));
+const hex=[...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,'0')).join('');
+if(hex!==hash)return o.textContent='FAIL - bad receipt hash (edited)';
 if(r.mandate_id!==m.mandate_id)return o.textContent='FAIL - mandate mismatch';
 if(!m.allowed_actions.includes(r.action))return o.textContent='FAIL - action not allowed';
 if(r.amount_usd>m.limits.max_amount_usd)return o.textContent='FAIL - amount over limit';
 if(r.timestamp>m.expires_at)return o.textContent='FAIL - mandate expired';
-o.textContent='PASS - inside permission'}catch(e){document.getElementById('out').textContent='FAIL - bad JSON'}}
+o.textContent='PASS - inside permission, signature and hash valid';
+}catch(e){o.textContent='FAIL - bad JSON or signature'}}
 </script>
